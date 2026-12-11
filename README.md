@@ -2,7 +2,7 @@
 
 Verteilter Online-Shop mit Microservices.
 
-**Autoren:** Alessio Fano, Simon *(Nachname ergänzen)*
+**Autoren:** Alessio Fano, Simon Schiller
 
 > Stand: Projekt-Initialisierung. Die Services sind leere Spring-Boot-Grundgerüste, die Fachlogik folgt.
 
