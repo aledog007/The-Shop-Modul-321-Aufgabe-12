@@ -113,14 +113,17 @@ jobs:
           cache: maven
           cache-dependency-path: ${{ matrix.service }}/pom.xml
 
-      - name: Select Maven (wrapper if present)
+      - name: Select Maven
+        # Prefer the Maven preinstalled on the runner: the wrapper would download Maven
+        # in every job, and parallel downloads from Maven Central fail sporadically.
         run: |
-          if [ -f mvnw ]; then
+          if command -v mvn > /dev/null; then
+            echo "MVN=mvn" >> "$GITHUB_ENV"
+          else
             chmod +x mvnw
             echo "MVN=./mvnw" >> "$GITHUB_ENV"
-          else
-            echo "MVN=mvn" >> "$GITHUB_ENV"
           fi
+          mvn -v || true
 
       - name: Lint (Checkstyle)
         # Uses the Checkstyle config from the pom if one is set, otherwise Google style.
