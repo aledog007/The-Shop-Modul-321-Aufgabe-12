@@ -30,6 +30,8 @@ Beispiel: `fixed: cart total was rounded down for prices with three decimals`
 
 ## KI-Einsatz (Agent-Workflow)
 
+Der ganze Ablauf als Flussdiagramm steht in [agent-workflow.md](agent-workflow.md).
+
 - Im Repository liegt eine **`AGENTS.md`** mit unseren Projektregeln: Architektur, Coding-Style, Commit-Konvention und was Agents dürfen und was nicht. Alle Agents (z. B. Claude Code, Copilot) richten sich danach.
 - **Aufgabenteilung Mensch / Agent:**
   - Der Mensch wählt das Issue aus, definiert die Anforderungen und entscheidet über die Architektur.
