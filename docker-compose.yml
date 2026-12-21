@@ -57,7 +57,7 @@ services:
       <<: *spring-env
 
   kafka:
-    image: apache/kafka:3.9.0
+    image: apache/kafka:4.1.0
     container_name: kafka
     environment:
       KAFKA_NODE_ID: 1

@@ -7,7 +7,7 @@ Alle Container haben einen festen Namen, Services erreichen sich im Docker-Netz 
 |---------------------|-------------------------------|-------------|-------------------------------|
 | eureka-server       | services/Dockerfile           | 8761        | Service Discovery             |
 | api-gateway         | services/Dockerfile           | 8080        | Einstiegspunkt                |
-| kafka               | apache/kafka 3.9 (KRaft)      | –           | Messaging, 1 Partition        |
+| kafka               | apache/kafka 4.1 (KRaft)      | –           | Messaging, 1 Partition        |
 | account-service     | services/Dockerfile           | 8081        | Registrierung, Login          |
 | cart-service        | services/Dockerfile           | 8082        | Warenkorb                     |
 | order-service       | services/Dockerfile           | 8083        | Bestellung                    |
