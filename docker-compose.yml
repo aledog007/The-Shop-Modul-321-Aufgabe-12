@@ -1,0 +1,198 @@
+# The Shop – starts everything: docker compose up --build
+# Passwords come from .env (copy .env.example to .env), never from this file.
+
+name: the-shop
+
+# --- Templates ---------------------------------------------------------------
+
+# Every service has its own MariaDB (database per service)
+x-database: &database
+  image: mariadb:11.4
+  restart: unless-stopped
+  environment: &database-env
+    MARIADB_USER: shop
+    MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+  healthcheck:
+    test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+    interval: 5s
+    retries: 20
+
+# Settings shared by all Spring Boot services
+x-spring-env: &spring-env
+  # JSON instead of EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: env vars turn the key into "defaultzone", Eureka needs "defaultZone"
+  SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka-server:8761/eureka/"}}}}'
+  EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  SPRING_DATASOURCE_USERNAME: shop
+  SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+  SPRING_JPA_HIBERNATE_DDL_AUTO: update
+  MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+
+x-spring-service: &spring-service
+  restart: unless-stopped
+  depends_on: &spring-depends
+    eureka-server:
+      condition: service_started
+    kafka:
+      condition: service_started
+
+services:
+
+  # --- Infrastructure ----------------------------------------------------------
+
+  eureka-server:
+    build: { context: services, args: { SERVICE: eureka-server } }
+    container_name: eureka-server
+    ports: ["8761:8761"]
+    environment:
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
+
+  api-gateway:
+    <<: *spring-service
+    build: { context: services, args: { SERVICE: api-gateway } }
+    container_name: api-gateway
+    ports: ["${GATEWAY_PORT:-8080}:8080"]
+    environment:
+      <<: *spring-env
+
+  kafka:
+    image: apache/kafka:4.1.0
+    container_name: kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      # One partition: orders are processed one after another
+      KAFKA_NUM_PARTITIONS: 1
+
+  # --- Business services (each with its own database) --------------------------
+
+  account-service:
+    <<: *spring-service
+    build: { context: services, args: { SERVICE: account-service } }
+    container_name: account-service
+    ports: ["8081:8081"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mariadb://account-db:3306/account
+    depends_on:
+      <<: *spring-depends
+      account-db: { condition: service_healthy }
+
+  account-db:
+    <<: *database
+    container_name: account-db
+    environment: { <<: *database-env, MARIADB_DATABASE: account }
+    volumes: [account-data:/var/lib/mysql]
+
+  cart-service:
+    <<: *spring-service
+    build: { context: services, args: { SERVICE: cart-service } }
+    container_name: cart-service
+    ports: ["8082:8082"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mariadb://cart-db:3306/cart
+    depends_on:
+      <<: *spring-depends
+      cart-db: { condition: service_healthy }
+
+  cart-db:
+    <<: *database
+    container_name: cart-db
+    environment: { <<: *database-env, MARIADB_DATABASE: cart }
+    volumes: [cart-data:/var/lib/mysql]
+
+  order-service:
+    <<: *spring-service
+    build: { context: services, args: { SERVICE: order-service } }
+    container_name: order-service
+    ports: ["8083:8083"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mariadb://order-db:3306/orders
+    depends_on:
+      <<: *spring-depends
+      order-db: { condition: service_healthy }
+
+  order-db:
+    <<: *database
+    container_name: order-db
+    environment: { <<: *database-env, MARIADB_DATABASE: orders }
+    volumes: [order-data:/var/lib/mysql]
+
+  inventory-service:
+    <<: *spring-service
+    build: { context: services, args: { SERVICE: inventory-service } }
+    container_name: inventory-service
+    ports: ["8084:8084"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mariadb://inventory-db:3306/inventory
+    depends_on:
+      <<: *spring-depends
+      inventory-db: { condition: service_healthy }
+
+  inventory-db:
+    <<: *database
+    container_name: inventory-db
+    environment: { <<: *database-env, MARIADB_DATABASE: inventory }
+    volumes: [inventory-data:/var/lib/mysql]
+
+  wishlist-service:
+    <<: *spring-service
+    build: { context: services, args: { SERVICE: wishlist-service } }
+    container_name: wishlist-service
+    ports: ["8085:8085"]
+    environment:
+      <<: *spring-env
+      SPRING_DATASOURCE_URL: jdbc:mariadb://wishlist-db:3306/wishlist
+    depends_on:
+      <<: *spring-depends
+      wishlist-db: { condition: service_healthy }
+
+  wishlist-db:
+    <<: *database
+    container_name: wishlist-db
+    environment: { <<: *database-env, MARIADB_DATABASE: wishlist }
+    volumes: [wishlist-data:/var/lib/mysql]
+
+  # --- Frontend ------------------------------------------------------------------
+
+  frontend:
+    build: frontend
+    container_name: frontend
+    ports: ["${FRONTEND_PORT:-3000}:3000"]
+    depends_on: [api-gateway]
+
+  # --- Monitoring ----------------------------------------------------------------
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    container_name: prometheus
+    ports: ["9090:9090"]
+    volumes: [./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: grafana
+    ports: ["3001:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD in .env}
+    volumes: [./monitoring/grafana-datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro]
+    depends_on: [prometheus]
+
+volumes:
+  account-data:
+  cart-data:
+  order-data:
+  inventory-data:
+  wishlist-data:
