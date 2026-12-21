@@ -13,7 +13,10 @@ class TestcontainersConfiguration {
     @Bean
     @ServiceConnection
     KafkaContainer kafkaContainer() {
-        return new KafkaContainer(DockerImageName.parse("apache/kafka:4.1.0"));
+        // Retries because Testcontainers sometimes runs its start script while still copying it
+        // ("Text file busy"), the next attempt starts a fresh container
+        return new KafkaContainer(DockerImageName.parse("apache/kafka:4.1.0"))
+                .withStartupAttempts(3);
     }
 
     @Bean
