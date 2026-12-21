@@ -49,5 +49,6 @@ cd frontend && npm ci && npm run lint && npm run build
 - [Projektdefinition](docs/projektdefinition.md)
 - [Architektur](docs/architektur.md)
 - [Bestelldurchlauf](docs/bestelldurchlauf.md)
+- [Schnittstellen zwischen den Services](docs/contracts.md)
 - [Arbeitsweise](docs/arbeitsweise.md)
 - [Regeln für KI-Agenten](AGENTS.md)
