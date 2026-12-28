@@ -7,7 +7,7 @@
 
 - Alle Tasks werden als **GitHub Issues** erfasst und einer Person (Alessio oder Simon) **zugewiesen**.
 - Issues und Pull Requests bekommen **Labels**, z. B. `feature`, `bug`, `docs`, `infra`.
-- Den Fortschritt verfolgen wir auf einem **Notion Board** (Board mit den Spalten `To do`, `In Progress`, `Review`, `Done`).
+- Den Fortschritt sehen wir direkt in den Issues: Checklisten im Issue, Kommentare zum Stand, und ein PR schliesst sein Issue mit `Closes #…` automatisch.
 - Zu Beginn jeder Lektion planen wir kurz gemeinsam: offene Issues durchgehen, priorisieren und neu verteilen. So arbeiten nie beide gleichzeitig an derselben Datei.
 
 ## Git-Workflow
@@ -53,6 +53,7 @@ Agent-Code wird genauso behandelt wie unser eigener Code. Bevor er auf `main` la
 ## Git-Identität und History
 
 - Jede Person committet mit **ihrem eigenen** Git-Namen und ihrer eigenen E-Mail-Adresse, auf ihrem eigenen Gerät. Kein geteilter Account, kein Sammel-Push.
+- Hinweis zum Verlauf: **«Alessio Fano»** (Commits vom Laptop) und **«Ale 🐶»** (Merges und Änderungen über die GitHub-Weboberfläche) sind dieselbe Person.
 - Beim Pair-Programming kommt der Trailer `Co-authored-by: Name <email>` in die Commit-Message.
 - Wir committen regelmässig in kleinen Schritten. Beide tragen zu Code **und** Tests bei.
 - Auf `main` und am Tag `abgabe` wird die Geschichte nicht umgeschrieben: kein Force-Push, kein Rebase, kein Verschieben des Tags.
