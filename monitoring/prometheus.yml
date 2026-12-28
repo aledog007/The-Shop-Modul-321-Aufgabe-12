@@ -1,0 +1,18 @@
+# Prometheus reads the Actuator metrics of every service every 5 seconds
+global:
+  scrape_interval: 5s
+  # Spring Boot does not support Prometheus text format 1.0.0 (answers 406), so only ask for formats it knows
+  scrape_protocols: [OpenMetricsText1.0.0, PrometheusText0.0.4]
+
+scrape_configs:
+  - job_name: spring-services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - eureka-server:8761
+          - api-gateway:8080
+          - account-service:8081
+          - cart-service:8082
+          - order-service:8083
+          - inventory-service:8084
+          - wishlist-service:8085
