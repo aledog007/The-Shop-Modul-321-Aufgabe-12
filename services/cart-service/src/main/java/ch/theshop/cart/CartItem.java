@@ -29,6 +29,14 @@ public class CartItem {
     this.quantity = quantity;
   }
 
+  void addQuantity(int quantity) {
+    this.quantity += quantity;
+  }
+
+  public BigDecimal getLineTotal() {
+    return unitPrice.multiply(BigDecimal.valueOf(quantity));
+  }
+
   @JsonIgnore
   public Long getUserId() {
     return userId;
