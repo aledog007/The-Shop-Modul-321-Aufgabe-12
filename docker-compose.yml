@@ -83,6 +83,7 @@ services:
     environment:
       <<: *spring-env
       SPRING_DATASOURCE_URL: jdbc:mariadb://account-db:3306/account
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
     depends_on:
       <<: *spring-depends
       account-db: { condition: service_healthy }

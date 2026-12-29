@@ -1,16 +1,36 @@
 package ch.theshop.account;
 
-/** Registers users and checks their login. Not implemented yet. */
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+
+/** Registers users and checks their login. */
+@Service
 public class AccountService {
 
-  AccountService(AccountRepository accountRepository, TokenService tokenService) {}
+  private final AccountRepository accountRepository;
+  private final TokenService tokenService;
+  private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
-  public Account register(String email, String password) {
-    return null;
+  AccountService(AccountRepository accountRepository, TokenService tokenService) {
+    this.accountRepository = accountRepository;
+    this.tokenService = tokenService;
   }
 
-  /** Returns a token. */
+  /** Saves a new account. Only the hash of the password is stored. */
+  public Account register(String email, String password) {
+    if (accountRepository.existsByEmail(email)) {
+      throw new EmailAlreadyExistsException();
+    }
+    return accountRepository.save(new Account(email, passwordEncoder.encode(password)));
+  }
+
+  /** Returns a token if email and password are right. */
   public String login(String email, String password) {
-    return null;
+    Account account =
+        accountRepository.findByEmail(email).orElseThrow(InvalidLoginException::new);
+    if (!passwordEncoder.matches(password, account.getPasswordHash())) {
+      throw new InvalidLoginException();
+    }
+    return tokenService.createToken(account.getId(), account.getEmail());
   }
 }
