@@ -58,4 +58,7 @@ public class CartService {
     cartItemRepository.delete(item);
     return getCart(userId);
   }
+
+  /** Removes everything from the cart of the user. Not implemented yet. */
+  public void clearCart(Long userId) {}
 }
