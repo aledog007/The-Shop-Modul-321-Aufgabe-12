@@ -30,3 +30,7 @@ spring:
 
 server:
   port: ${SERVER_PORT:8080}
+
+# Checks the login tokens, comes from .env and must never be in the code
+jwt:
+  secret: ${JWT_SECRET}
