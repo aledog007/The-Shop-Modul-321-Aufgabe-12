@@ -1,0 +1,7 @@
+# Grafana loads every dashboard JSON in this folder automatically on startup
+apiVersion: 1
+providers:
+  - name: The Shop
+    type: file
+    options:
+      path: /etc/grafana/dashboards

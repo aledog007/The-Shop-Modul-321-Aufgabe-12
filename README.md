@@ -50,7 +50,7 @@ podman compose up --build   # gleiche docker-compose.yml, gleiche Befehle mit "p
 | Eureka-Dashboard     | http://localhost:8761                  |
 | Swagger (pro Service)| http://localhost:808X/swagger-ui.html  |
 | Prometheus           | http://localhost:9090                  |
-| Grafana              | http://localhost:3001 (admin / Passwort aus `.env`) |
+| Grafana (Dashboard)  | http://localhost:3001 (admin / Passwort aus `.env`) |
 
 ```bash
 docker compose ps                       # Status aller Container

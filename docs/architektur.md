@@ -158,5 +158,20 @@ diesen Pfad auf seinen eigenen Socket um (`podman-mac-helper`, wird bei der Inst
 
 ## Monitoring
 Jeder Service hat Spring Boot Actuator mit Micrometer. Prometheus liest alle 5 s `/actuator/prometheus` aus
-([`monitoring/prometheus.yml`](../monitoring/prometheus.yml)). Grafana hat Prometheus automatisch als Datenquelle.
-Logs: `docker compose logs -f <service>`.
+([`monitoring/prometheus.yml`](../monitoring/prometheus.yml)). Grafana lädt die Datenquelle und das
+Dashboard «The Shop» ([`monitoring/grafana-dashboard.json`](../monitoring/grafana-dashboard.json)) beim Start automatisch
+und zeigt es als Startseite. Was ein Panel misst, steht im «i» neben dem Titel.
+
+| Was | Wo | Wofür bei der Fehlersuche |
+|---|---|---|
+| Dashboard | http://localhost:3001 (admin / Passwort aus `.env`) | **Hier anfangen:** Welcher Service ist DOWN, hat 5xx oder ist langsam? Ist ein Circuit Breaker OPEN? |
+| Logs | `docker compose logs -f <service>` | Warum? Zuerst der Service, der DOWN ist, dann der Aufrufer. Beispiel im `order-service`: `No servers available for service: cart-service` (erscheint erst nach etwa 30 s, vorher laufen die Aufrufe ohne Logeintrag ins Timeout) |
+| Health | `http://localhost:<Port>/actuator/health` | Antwortet der Service selbst? |
+| Eureka | http://localhost:8761 | Ist der Service angemeldet? Sonst finden ihn Gateway und Feign nicht |
+| Metriken (Prometheus) | http://localhost:9090, unter «Status» → «Target health» | Eigene Abfragen. Warum kann Prometheus einen Service nicht lesen? |
+| Rohe Metriken | `http://localhost:<Port>/actuator/prometheus` | Gibt es eine Metrik überhaupt? |
+
+**5xx richtig lesen:** Fällt der `cart-service` aus, zeigen auch `order-service` und `api-gateway` 5xx, weil sie den
+Fehler weitergeben. Die Ursache ist der Service, der DOWN ist oder den der offene Circuit Breaker aufruft.
+Nach dem Neustart eines Service kann es 1–2 Minuten dauern, bis die anderen ihn über Eureka wieder finden. Der Circuit
+Breaker schliesst erst nach 10 Testaufrufen.
