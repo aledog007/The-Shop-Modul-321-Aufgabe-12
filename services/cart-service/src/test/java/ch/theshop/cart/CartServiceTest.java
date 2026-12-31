@@ -19,8 +19,8 @@ import org.mockito.ArgumentCaptor;
 class CartServiceTest {
 
   private static final Long USER_ID = 42L;
-  private static final Product CUP = new Product(1L, "Tasse", new BigDecimal("19.90"));
-  private static final Product PLATE = new Product(2L, "Teller", new BigDecimal("0.10"));
+  private static final Product CUP = new Product(1L, "Tasse", new BigDecimal("19.90"), 10);
+  private static final Product PLATE = new Product(2L, "Teller", new BigDecimal("0.10"), 10);
 
   private final InventoryClient inventoryClient = mock(InventoryClient.class);
   private final CartItemRepository cartItemRepository = mock(CartItemRepository.class);
@@ -69,7 +69,7 @@ class CartServiceTest {
   @Test
   void addingTheSameProductAgainIncreasesQuantityAndKeepsTheFirstPrice() {
     CartItem cupInCart = new CartItem(USER_ID, CUP, 2);
-    Product moreExpensiveCup = new Product(1L, "Tasse", new BigDecimal("25.00"));
+    Product moreExpensiveCup = new Product(1L, "Tasse", new BigDecimal("25.00"), 10);
     when(inventoryClient.getProduct(1L)).thenReturn(Optional.of(moreExpensiveCup));
     when(cartItemRepository.findByUserIdAndProductId(USER_ID, 1L))
         .thenReturn(Optional.of(cupInCart));
@@ -107,5 +107,52 @@ class CartServiceTest {
     assertThatThrownBy(() -> cartService.removeItem(USER_ID, 1L))
         .isInstanceOf(ItemNotInCartException.class);
     verify(cartItemRepository, never()).delete(any());
+  }
+
+  @Test
+  void addingExactlyTheAvailableStockIsAllowed() {
+    when(inventoryClient.getProduct(1L)).thenReturn(Optional.of(cupWithStock(5)));
+
+    cartService.addItem(USER_ID, 1L, 5);
+
+    verify(cartItemRepository).save(any());
+  }
+
+  @Test
+  void addingMoreThanTheStockFails() {
+    when(inventoryClient.getProduct(1L)).thenReturn(Optional.of(cupWithStock(5)));
+
+    assertThatThrownBy(() -> cartService.addItem(USER_ID, 1L, 6))
+        .isInstanceOf(NotEnoughStockException.class);
+    verify(cartItemRepository, never()).save(any());
+  }
+
+  @Test
+  void quantityAlreadyInTheCartCountsForTheStock() {
+    CartItem cupInCart = new CartItem(USER_ID, CUP, 3);
+    when(inventoryClient.getProduct(1L)).thenReturn(Optional.of(cupWithStock(5)));
+    when(cartItemRepository.findByUserIdAndProductId(USER_ID, 1L))
+        .thenReturn(Optional.of(cupInCart));
+
+    // 3 + 3 = 6, but there are only 5
+    assertThatThrownBy(() -> cartService.addItem(USER_ID, 1L, 3))
+        .isInstanceOf(NotEnoughStockException.class);
+    assertThat(cupInCart.getQuantity()).isEqualTo(3);
+    verify(cartItemRepository, never()).save(any());
+  }
+
+  @Test
+  void clearingDeletesAllItemsOfTheUser() {
+    List<CartItem> items =
+        List.of(new CartItem(USER_ID, CUP, 2), new CartItem(USER_ID, PLATE, 3));
+    when(cartItemRepository.findByUserId(USER_ID)).thenReturn(items);
+
+    cartService.clearCart(USER_ID);
+
+    verify(cartItemRepository).deleteAll(items);
+  }
+
+  private static Product cupWithStock(int stock) {
+    return new Product(1L, "Tasse", new BigDecimal("19.90"), stock);
   }
 }

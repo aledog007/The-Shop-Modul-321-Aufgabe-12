@@ -39,6 +39,11 @@ public class CartService {
     Optional<CartItem> existing =
         cartItemRepository.findByUserIdAndProductId(userId, productId);
 
+    int alreadyInCart = existing.map(CartItem::getQuantity).orElse(0);
+    if (quantity > product.stock() - alreadyInCart) {
+      throw new NotEnoughStockException();
+    }
+
     if (existing.isPresent()) {
       CartItem item = existing.get();
       item.addQuantity(quantity);
@@ -57,5 +62,10 @@ public class CartService {
             .orElseThrow(ItemNotInCartException::new);
     cartItemRepository.delete(item);
     return getCart(userId);
+  }
+
+  /** Removes everything from the cart of the user. */
+  public void clearCart(Long userId) {
+    cartItemRepository.deleteAll(cartItemRepository.findByUserId(userId));
   }
 }

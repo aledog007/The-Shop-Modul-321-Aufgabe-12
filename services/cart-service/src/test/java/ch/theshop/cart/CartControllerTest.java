@@ -193,7 +193,7 @@ class CartControllerTest {
   }
 
   private void saveItem(Long userId, Long productId) {
-    Product product = new Product(productId, "Teller", new BigDecimal("5.00"));
+    Product product = new Product(productId, "Teller", new BigDecimal("5.00"), 10);
     cartItemRepository.save(new CartItem(userId, product, 1));
   }
 }
