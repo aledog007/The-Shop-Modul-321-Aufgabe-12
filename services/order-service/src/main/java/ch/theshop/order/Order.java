@@ -51,6 +51,22 @@ public class Order {
     this.total = sum;
   }
 
+  void confirm() {
+    changeStatus(OrderStatus.CONFIRMED);
+  }
+
+  void reject() {
+    changeStatus(OrderStatus.REJECTED);
+  }
+
+  private void changeStatus(OrderStatus newStatus) {
+    if (status != OrderStatus.PENDING) {
+      throw new IllegalStateException(
+          "Order " + id + " is already " + status + " and cannot become " + newStatus);
+    }
+    status = newStatus;
+  }
+
   public Long getId() {
     return id;
   }
