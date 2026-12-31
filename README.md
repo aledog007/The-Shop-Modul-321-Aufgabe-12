@@ -32,15 +32,18 @@ Alle Services: Java 21, Spring Boot 4.2, Spring Cloud 2026.0, Maven Wrapper.
 ## Starten
 
 ```bash
-cp .env.example .env        # einmalig: eigene Passwörter in .env eintragen
-docker compose up --build   # baut und startet alles
+cp .env.example .env               # einmalig: eigene Passwörter in .env eintragen
+docker compose up --build --wait   # baut und startet alles, kehrt zurück, sobald alles bereit ist
 ```
+
+`--wait` startet im Hintergrund und endet mit einem Fehler, wenn ein Container nicht «healthy» wird.
+Ohne `--wait` laufen die Logs im Terminal mit.
 
 **Mit Podman** (so arbeiten wir selbst, Begründung in [docs/architektur.md](docs/architektur.md#docker-oder-podman)):
 
 ```bash
-podman machine start        # einmalig nach dem Neustart des Rechners
-podman compose up --build   # gleiche docker-compose.yml, gleiche Befehle mit "podman" statt "docker"
+podman machine start               # einmalig nach dem Neustart des Rechners
+podman compose up --build --wait   # gleiche docker-compose.yml, gleiche Befehle mit "podman" statt "docker"
 ```
 
 | Was                  | URL                                    |

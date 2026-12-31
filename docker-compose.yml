@@ -23,6 +23,8 @@ x-spring-env: &spring-env
   # JSON instead of EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: env vars turn the key into "defaultzone", Eureka needs "defaultZone"
   SPRING_APPLICATION_JSON: '{"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka-server:8761/eureka/"}}}}'
   EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+  # Default 30s: services would be healthy but could not find each other yet
+  EUREKA_CLIENT_REGISTRY_FETCH_INTERVAL_SECONDS: 2
   SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
   SPRING_DATASOURCE_USERNAME: shop
   SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
@@ -31,11 +33,19 @@ x-spring-env: &spring-env
 
 x-spring-service: &spring-service
   restart: unless-stopped
+  healthcheck: &spring-healthcheck
+    # Fails when the service does not answer in time or Actuator reports an error (e.g. database down)
+    test: ["CMD-SHELL", "curl -fsS http://localhost:$$SERVER_PORT/actuator/health"]
+    interval: 5s
+    timeout: 10s
+    retries: 6
+    # Failures in this time do not count: several JVMs starting at once are slow
+    start_period: 180s
   depends_on: &spring-depends
     eureka-server:
-      condition: service_started
+      condition: service_healthy
     kafka:
-      condition: service_started
+      condition: service_healthy
 
 services:
 
@@ -45,7 +55,11 @@ services:
     build: { context: services, args: { SERVICE: eureka-server } }
     container_name: eureka-server
     ports: ["8761:8761"]
+    healthcheck: *spring-healthcheck
     environment:
+      SERVER_PORT: 8761
+      # Default cache hides newly registered services for up to 30s
+      EUREKA_SERVER_USE_READ_ONLY_RESPONSE_CACHE: "false"
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
 
   api-gateway:
@@ -55,6 +69,7 @@ services:
     ports: ["${GATEWAY_PORT:-8080}:8080"]
     environment:
       <<: *spring-env
+      SERVER_PORT: 8080
 
   kafka:
     image: apache/kafka:4.1.0
@@ -72,6 +87,13 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       # One partition: orders are processed one after another
       KAFKA_NUM_PARTITIONS: 1
+    healthcheck:
+      # A real request: only answered when the broker is ready, an open port is not enough
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 15s
+      retries: 6
+      start_period: 120s
 
   # --- Business services (each with its own database) --------------------------
 
@@ -82,6 +104,7 @@ services:
     ports: ["8081:8081"]
     environment:
       <<: *spring-env
+      SERVER_PORT: 8081
       SPRING_DATASOURCE_URL: jdbc:mariadb://account-db:3306/account
     depends_on:
       <<: *spring-depends
@@ -100,6 +123,7 @@ services:
     ports: ["8082:8082"]
     environment:
       <<: *spring-env
+      SERVER_PORT: 8082
       SPRING_DATASOURCE_URL: jdbc:mariadb://cart-db:3306/cart
     depends_on:
       <<: *spring-depends
@@ -118,6 +142,7 @@ services:
     ports: ["8083:8083"]
     environment:
       <<: *spring-env
+      SERVER_PORT: 8083
       SPRING_DATASOURCE_URL: jdbc:mariadb://order-db:3306/orders
     depends_on:
       <<: *spring-depends
@@ -136,6 +161,7 @@ services:
     ports: ["8084:8084"]
     environment:
       <<: *spring-env
+      SERVER_PORT: 8084
       SPRING_DATASOURCE_URL: jdbc:mariadb://inventory-db:3306/inventory
     depends_on:
       <<: *spring-depends
@@ -154,6 +180,7 @@ services:
     ports: ["8085:8085"]
     environment:
       <<: *spring-env
+      SERVER_PORT: 8085
       SPRING_DATASOURCE_URL: jdbc:mariadb://wishlist-db:3306/wishlist
     depends_on:
       <<: *spring-depends
