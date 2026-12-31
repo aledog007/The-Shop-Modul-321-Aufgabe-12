@@ -132,7 +132,13 @@ Alle Container haben einen festen Namen, Services erreichen sich im Docker-Netz 
 - **Passwörter** stehen in `.env` (nicht im Git), Vorlage ist `.env.example`.
 - **Hibernate** (Spring Data JPA) legt die Tabellen beim Start an (`ddl-auto=update`). Das reicht für dieses
   Projekt; produktiv würde man Migrationen mit Flyway verwenden.
-- **Startreihenfolge:** Ein Service startet erst, wenn seine Datenbank «healthy» ist.
+- **Startreihenfolge:** Ein Service startet erst, wenn Eureka, Kafka und seine Datenbank «healthy» sind.
+- **Healthchecks:** Spring-Services werden über `/actuator/health` geprüft (inklusive Datenbank), Kafka mit einer echten
+  Anfrage an den Broker. `docker compose up --wait` wartet, bis alle Healthchecks «healthy» sind. Frontend, Prometheus
+  und Grafana haben keinen, dort zählt «gestartet». «Unhealthy» ist nur eine Anzeige: Fällt eine Datenbank aus, wird
+  kein Container neu gestartet.
+- **Services holen die Liste von Eureka alle 2 s statt 30 s**, und der Zwischenspeicher im Eureka-Server ist aus. So
+  finden sie sich nach dem Start sofort.
 - **Daten bleiben erhalten** in Docker-Volumes, `docker compose down -v` löscht sie.
 
 ## Docker oder Podman
