@@ -1,0 +1,172 @@
+{
+  "uid": "the-shop",
+  "title": "The Shop",
+  "timezone": "browser",
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Service up / down",
+      "description": "Can Prometheus read the metrics of the service? DOWN = the container is stopped, still starting or not answering.",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 16, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        { "refId": "A", "instant": true, "legendFormat": "{{instance}}", "expr": "up" }
+      ],
+      "options": { "colorMode": "background_solid", "graphMode": "none", "textMode": "value_and_name" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "DOWN", "color": "red" },
+                "1": { "text": "UP", "color": "green" }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "title": "Circuit breaker state",
+      "description": "Named after the calling service: order-service calls cart-service, cart-service calls inventory-service. OPEN = the called service has a problem and is not called for 10 s. It stays OPEN until the next call after that, then HALF_OPEN lets 10 test calls through and decides: CLOSED or OPEN again. A breaker appears after its first call.",
+      "type": "stat",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "legendFormat": "{{instance}} {{name}}",
+          "expr": "2 * sum by (instance, name) (resilience4j_circuitbreaker_state{state=\"open\"}) + sum by (instance, name) (resilience4j_circuitbreaker_state{state=\"half_open\"})"
+        }
+      ],
+      "options": { "colorMode": "background_solid", "graphMode": "none", "textMode": "value_and_name" },
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No calls yet",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "CLOSED", "color": "green" },
+                "1": { "text": "HALF_OPEN", "color": "orange" },
+                "2": { "text": "OPEN", "color": "red" }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "title": "Requests per second",
+      "description": "Average of the last minute, without /actuator (Prometheus itself). The requests to eureka-server are the heartbeats of the services. The first requests of a new kind (new path or status) after a start are not counted, because rate() needs an earlier value.",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{instance}}",
+          "expr": "sum by (instance) (rate(http_server_requests_seconds_count{uri!~\"/actuator.*\"}[1m]))"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["last"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "min": 0, "color": { "mode": "palette-classic-by-name" } },
+        "overrides": [
+          { "matcher": { "id": "byRegexp", "options": "order-service.*" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#0aac23" } }] },
+          { "matcher": { "id": "byRegexp", "options": "inventory-service.*" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e24d8b" } }] }
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "title": "5xx errors per second",
+      "description": "Answers with status 500-599, average of the last minute. Includes the 503 of the circuit breaker fallback. An error in a service also counts for api-gateway, because it passes the answer on. After a 503 the gateway repeats a request without a body once (e.g. POST /api/orders), so order-service shows twice as many. Requests with a body (POST /api/cart/items) are not repeated. The part after 'or' adds 0 for running services without errors, so the very first error is counted too.",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 5, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{instance}}",
+          "expr": "rate((sum by (instance) (http_server_requests_seconds_count{status=~\"5..\", uri!~\"/actuator.*\"}) or 0 * sum by (instance) (up == 1))[1m:5s])"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["last"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "reqps", "min": 0, "color": { "mode": "palette-classic-by-name" } },
+        "overrides": [
+          { "matcher": { "id": "byRegexp", "options": "order-service.*" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#0aac23" } }] },
+          { "matcher": { "id": "byRegexp", "options": "inventory-service.*" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e24d8b" } }] }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "title": "Average response time",
+      "description": "Total time of all requests in the last minute divided by their number. A gap or NaN means there were no requests.",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 14, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{instance}}",
+          "expr": "sum by (instance) (rate(http_server_requests_seconds_sum{uri!~\"/actuator.*\"}[1m])) / sum by (instance) (rate(http_server_requests_seconds_count{uri!~\"/actuator.*\"}[1m]))"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["last"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "min": 0, "color": { "mode": "palette-classic-by-name" } },
+        "overrides": [
+          { "matcher": { "id": "byRegexp", "options": "order-service.*" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#0aac23" } }] },
+          { "matcher": { "id": "byRegexp", "options": "inventory-service.*" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e24d8b" } }] }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "title": "Slowest request",
+      "description": "Slowest single request of about the last 3 minutes. About 3 s in cart-service or order-service means: the call to the next service ran into the 3 s timeout. For POST /api/orders the gateway then shows about 7 s, because it waits 1 s and tries a second time.",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "legendFormat": "{{instance}}",
+          "expr": "max by (instance) (http_server_requests_seconds_max{uri!~\"/actuator.*\"})"
+        }
+      ],
+      "options": {
+        "legend": { "displayMode": "table", "placement": "right", "calcs": ["last"] },
+        "tooltip": { "mode": "multi", "sort": "desc" }
+      },
+      "fieldConfig": {
+        "defaults": { "unit": "s", "min": 0, "color": { "mode": "palette-classic-by-name" } },
+        "overrides": [
+          { "matcher": { "id": "byRegexp", "options": "order-service.*" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#0aac23" } }] },
+          { "matcher": { "id": "byRegexp", "options": "inventory-service.*" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "#e24d8b" } }] }
+        ]
+      }
+    }
+  ]
+}
