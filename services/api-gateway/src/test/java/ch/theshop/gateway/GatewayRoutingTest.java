@@ -93,7 +93,9 @@ class GatewayRoutingTest {
 
   private HttpResponse<String> get(String path) throws Exception {
     HttpRequest request = HttpRequest.newBuilder(
-        URI.create("http://localhost:" + gatewayPort + path)).build();
+        URI.create("http://localhost:" + gatewayPort + path))
+        .header("Authorization", "Bearer " + TestTokens.validFor("42"))
+        .build();
     return client.send(request, HttpResponse.BodyHandlers.ofString());
   }
 
