@@ -1,7 +1,7 @@
 # Architektur
 
-> Stand 29.12.2026: Beschrieben ist der Zielzustand für die Abgabe. Noch in Arbeit sind die JWT-Prüfung am Gateway
-> (#16) und der Kafka-Teil in `order-service` und `inventory-service` (#18, #24).
+> Stand 31.12.2026: Beschrieben ist der Zielzustand für die Abgabe. Noch in Arbeit sind Registrierung und Login (#27),
+> die JWT-Prüfung am Gateway (#16) und das Frontend für den Bestellablauf (#30).
 
 The Shop besteht aus fünf Fachservices. Jeder hat eine klar abgegrenzte Aufgabe und eine eigene Datenbank.
 Von aussen führt der Weg immer über das API-Gateway.

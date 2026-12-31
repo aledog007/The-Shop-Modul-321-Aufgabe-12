@@ -1,7 +1,7 @@
 # Bestelldurchlauf
 
-> Stand 29.12.2026: Beschrieben ist der Zielzustand für die Abgabe. Die Schritte ab `order-created` sind noch in
-> Arbeit (#18, #24), ebenso die JWT-Prüfung am Gateway (#16).
+> Stand 31.12.2026: Beschrieben ist der Zielzustand für die Abgabe. Noch in Arbeit sind Registrierung und Login (#27),
+> die JWT-Prüfung am Gateway (#16) und das Frontend für den Bestellablauf (#30).
 
 ## In Kürze
 
