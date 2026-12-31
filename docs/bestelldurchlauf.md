@@ -109,5 +109,6 @@ immer 3 Flaschen.
 |---|---|
 | `inventory-service` beim Hinzufügen | 503, der Warenkorb bleibt unverändert und kann weiter angezeigt werden |
 | `cart-service` beim Bestellen | 503, es wird keine Bestellung gespeichert |
+| Kafka beim Bestellen | Die Bestellung ist gespeichert, bleibt aber `PENDING`. Die Kundin kann nach 3 Sekunden einen Fehler 500 sehen |
 | `inventory-service` nach dem Bestellen | Die Bestellung bleibt `PENDING`. Die Nachricht wartet in Kafka und wird verarbeitet, sobald der Service wieder läuft |
 | dieselbe Nachricht kommt zweimal | Der Bestand wird nur einmal reduziert, das Lager erkennt die `orderId` |

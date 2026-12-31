@@ -6,12 +6,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class OrderServiceTest {
 
@@ -19,11 +22,22 @@ class OrderServiceTest {
 
   private final CartClient cartClient = mock(CartClient.class);
   private final OrderRepository orderRepository = mock(OrderRepository.class);
-  private final OrderService orderService = new OrderService(cartClient, orderRepository);
+
+  @SuppressWarnings("unchecked") // Java cannot check the generic types of a mock
+  private final KafkaTemplate<String, Object> kafkaTemplate = mock(KafkaTemplate.class);
+
+  private final OrderService orderService =
+      new OrderService(cartClient, orderRepository, kafkaTemplate);
 
   @BeforeEach
-  void saveReturnsTheOrder() {
-    when(orderRepository.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
+  void saveReturnsTheOrderWithAnId() {
+    when(orderRepository.save(any(Order.class)))
+        .thenAnswer(
+            call -> {
+              Order order = call.getArgument(0);
+              ReflectionTestUtils.setField(order, "id", 7L); // normally done by the database
+              return order;
+            });
   }
 
   @Test
@@ -55,12 +69,13 @@ class OrderServiceTest {
   }
 
   @Test
-  void rejectsEmptyCartAndSavesNothing() {
+  void rejectsEmptyCartAndSavesAndSendsNothing() {
     when(cartClient.getCart(USER_ID)).thenReturn(new Cart(USER_ID, List.of(), BigDecimal.ZERO));
 
     assertThatThrownBy(() -> orderService.createOrder(USER_ID))
         .isInstanceOf(EmptyCartException.class);
     verify(orderRepository, never()).save(any());
+    verifyNoInteractions(kafkaTemplate);
   }
 
   private static Cart cartWithTotal(String total) {
